@@ -1,0 +1,10 @@
+# 本地依赖与密钥
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 运行时生成
+web-preview*.png
+.DS_Store
