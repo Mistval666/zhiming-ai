@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>知命 AI · 八字文化学习</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<svg class="ink mountains" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0,220 C120,160 200,200 300,150 C400,100 470,170 560,140 C680,100 760,190 880,150 C1000,110 1080,200 1180,160 C1280,120 1360,180 1440,150 L1440,320 L0,320 Z" fill="#3b3a36" opacity="0.16"/>
+  <path d="M0,260 C140,210 260,250 380,210 C500,170 600,240 720,200 C860,160 960,250 1100,210 C1220,175 1320,230 1440,200 L1440,320 L0,320 Z" fill="#3b3a36" opacity="0.12"/>
+</svg>
+
+<div class="paper">
+  <header class="site-head">
+    <div class="seal" aria-hidden="true">知命</div>
+    <h1>知命 AI</h1>
+    <p class="subtitle">传统八字文化学习与互动工具</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2 class="section-title">起盘</h2>
+      <form id="paipan-form" autocomplete="off">
+        <div class="grid-2">
+          <div class="field">
+            <label class="field-label">历法</label>
+            <div class="segmented">
+              <label><input type="radio" name="calendar" value="solar" checked><span>公历</span></label>
+              <label><input type="radio" name="calendar" value="lunar"><span>农历</span></label>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="city">出生城市</label>
+            <select id="city"></select>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="field">
+            <label class="field-label" for="year">年</label>
+            <input type="number" id="year" min="1900" max="2100" value="2000" required>
+          </div>
+          <div class="field">
+            <label class="field-label" for="month">月</label>
+            <input type="number" id="month" min="1" max="12" value="1" required>
+          </div>
+          <div class="field">
+            <label class="field-label" for="day">日</label>
+            <input type="number" id="day" min="1" max="31" value="1" required>
+          </div>
+        </div>
+
+        <div class="field check-row" id="leap-row" style="display:none">
+          <label><input type="checkbox" id="is_leap"><span>这是闰月</span></label>
+        </div>
+
+        <div class="grid-3">
+          <div class="field">
+            <label class="field-label" for="hour">时</label>
+            <select id="hour"></select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="minute">分</label>
+            <input type="number" id="minute" min="0" max="59" value="0">
+          </div>
+          <div class="field check-row">
+            <label><input type="checkbox" id="time_unknown"><span>出生时间未知</span></label>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn">排 盘</button>
+          <span id="form-msg" class="msg"></span>
+        </div>
+      </form>
+    </section>
+
+    <section id="result" class="card hidden">
+      <h2 class="section-title">命盘</h2>
+      <p id="four-pillars-line" class="four-pillars-line"></p>
+      <div id="pillars" class="pillars"></div>
+
+      <h3 class="sub-title">五行分布</h3>
+      <div id="elements" class="elements"></div>
+
+      <h3 class="sub-title">十神统计 <small>（天干 + 藏干）</small></h3>
+      <div id="ten-gods" class="chips"></div>
+
+      <p id="meta-line" class="meta-line"></p>
+    </section>
+
+    <section id="ai" class="card hidden">
+      <h2 class="section-title">AI 解读</h2>
+      <p class="hint">AI 只能读取上面的排盘结果，不能自己计算四柱。</p>
+      <div class="ai-row">
+        <input id="question" placeholder="想问点什么，例如：帮我看看性格倾向">
+        <button id="ask-btn" class="btn btn-sm">解 读</button>
+      </div>
+      <div id="ai-answer" class="ai-answer"></div>
+      <p id="ai-msg" class="msg"></p>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <p>知命 AI · 传统八字文化学习工具</p>
+    <p class="disclaimer">八字属于传统文化解释体系，不是经科学验证的命运预测。本产品不对疾病、灾祸作确定性预测，不利用用户焦虑诱导付费。</p>
+  </footer>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

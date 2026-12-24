@@ -1,0 +1,1412 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>排盘规则说明书 · 知命 AI</title>
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header class="site"><div class="wrap">
+  <div class="seal">知命</div>
+  <div class="brand">知命 AI · 作品集</div>
+  <nav class="top">
+    <a href="index.html">首页</a>
+    <a href="prd.html">PRD</a>
+    <a href="rules.html">排盘规则</a>
+    <a href="workflow.html">AI 工作流</a>
+    <a href="test-report.html">测试报告</a>
+    <a href="https://github.com/Mistval666/zhiming-ai" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</div></header>
+<main class="wrap doc">
+<a class="backlink" href="index.html">← 返回首页</a>
+<h1>知命 AI · 排盘规则说明书</h1>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>文档版本</td>
+<td>v0.4</td>
+</tr>
+<tr>
+<td>状态</td>
+<td>编写中（第 4 章已完成，其余待补）</td>
+</tr>
+<tr>
+<td>适用产品</td>
+<td>知命 AI（Web 应用）</td>
+</tr>
+<tr>
+<td>读者</td>
+<td>开发 / 测试 / 产品 / 面试评审</td>
+</tr>
+<tr>
+<td>最后更新</td>
+<td>2026-12-24</td>
+</tr>
+</tbody>
+</table>
+<h2>变更记录</h2>
+<table>
+<thead>
+<tr>
+<th>版本</th>
+<th>日期</th>
+<th>变更</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>v0.1</td>
+<td>2026-12-24</td>
+<td>建立文档：确认 12 条基础排盘规则、十二时辰表</td>
+</tr>
+<tr>
+<td>v0.2</td>
+<td>2026-12-24</td>
+<td>完成「地支藏干」章节：藏干表、顺序、十神、五行统计、数据结构、测试向量</td>
+</tr>
+<tr>
+<td>v0.3</td>
+<td>2026-12-24</td>
+<td>完成基础表 + 四柱算法（年/月/日/时）、时区、农历、缺失降级、输出结构、测试用例</td>
+</tr>
+<tr>
+<td>v0.4</td>
+<td>2026-12-24</td>
+<td>新增实现记录（附录 A）：模块结构、测试结果、历法库与已知限制</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>1. 文档目的</h2>
+<p>本说明书定义「知命 AI」排盘模块的<strong>全部计算规则</strong>，用于：</p>
+<ol>
+<li><strong>开发实现</strong>：排盘程序按本文件逐条实现，不临场发挥。</li>
+<li><strong>测试验证</strong>：每个规则都能写成断言（输入 → 期望输出）。</li>
+<li><strong>产品与 AI 的边界</strong>：排盘由程序算，AI 只负责把结果翻译成人话，<strong>不允许 AI 编造四柱、十神、五行</strong>。</li>
+<li><strong>流派可追溯</strong>：凡有流派差异的规则，都标注"本产品采用 X，理由 Y"，不同流派通过版本管理公开，而不是让算法随意变。</li>
+</ol>
+<blockquote>
+<p>本文档只描述<strong>规则</strong>，不描述 UI 文案与 AI 提示词（另见 <code>PRD.md</code> 与 <code>AI工作流.md</code>）。</p>
+</blockquote>
+<h2>2. 排盘规则的边界</h2>
+<p><strong>负责</strong>：出生信息 → 四柱干支 → 五行统计 → 十神 → 地支藏干 → （后续）大运/流年等。</p>
+<p><strong>不负责</strong>：吉凶断语、疾病/灾祸预测、付费诱导。</p>
+<p><strong>合规原则</strong>：
+- 八字属于传统文化解释体系，不是经科学验证的命运预测。
+- 不对疾病、灾祸、死亡作确定性预测。
+- 不利用用户焦虑引导付费。</p>
+<hr />
+<h2>3. 已确认的基础规则（v0.1）</h2>
+<table>
+<thead>
+<tr>
+<th>编号</th>
+<th>项目</th>
+<th>规则</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R01</td>
+<td>年柱</td>
+<td>立春换年</td>
+</tr>
+<tr>
+<td>R02</td>
+<td>月柱</td>
+<td>十二节划分月份，不按农历月份</td>
+</tr>
+<tr>
+<td>R03</td>
+<td>日柱</td>
+<td>子初换日，23:00 换日</td>
+</tr>
+<tr>
+<td>R04</td>
+<td>时柱时间</td>
+<td>使用出生地当地标准时间，不自动使用真太阳时</td>
+</tr>
+<tr>
+<td>R05</td>
+<td>日期输入</td>
+<td>同时支持公历和农历</td>
+</tr>
+<tr>
+<td>R06</td>
+<td>农历转换</td>
+<td>独立历法模块转换，必须处理闰月</td>
+</tr>
+<tr>
+<td>R07</td>
+<td>出生时间缺失</td>
+<td>允许未知；时柱显示未知，不得编造</td>
+</tr>
+<tr>
+<td>R08</td>
+<td>出生地点</td>
+<td>精确到城市，用于识别出生地时区</td>
+</tr>
+<tr>
+<td>R09</td>
+<td>节气交接</td>
+<td>使用精确天文交接时刻，不按公历日期粗略切换</td>
+</tr>
+<tr>
+<td>R10</td>
+<td>时辰划分</td>
+<td>传统十二时辰，每两小时一个时辰</td>
+</tr>
+<tr>
+<td>R11</td>
+<td>时干计算</td>
+<td>五鼠遁日起时法</td>
+</tr>
+<tr>
+<td>R12</td>
+<td>十神计算</td>
+<td>以日干为日主，按五行生克和阴阳同异计算</td>
+</tr>
+</tbody>
+</table>
+<h3>3.1 十二时辰</h3>
+<table>
+<thead>
+<tr>
+<th>时辰</th>
+<th>时间</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>子时</td>
+<td>23:00–00:59</td>
+</tr>
+<tr>
+<td>丑时</td>
+<td>01:00–02:59</td>
+</tr>
+<tr>
+<td>寅时</td>
+<td>03:00–04:59</td>
+</tr>
+<tr>
+<td>卯时</td>
+<td>05:00–06:59</td>
+</tr>
+<tr>
+<td>辰时</td>
+<td>07:00–08:59</td>
+</tr>
+<tr>
+<td>巳时</td>
+<td>09:00–10:59</td>
+</tr>
+<tr>
+<td>午时</td>
+<td>11:00–12:59</td>
+</tr>
+<tr>
+<td>未时</td>
+<td>13:00–14:59</td>
+</tr>
+<tr>
+<td>申时</td>
+<td>15:00–16:59</td>
+</tr>
+<tr>
+<td>酉时</td>
+<td>17:00–18:59</td>
+</tr>
+<tr>
+<td>戌时</td>
+<td>19:00–20:59</td>
+</tr>
+<tr>
+<td>亥时</td>
+<td>21:00–22:59</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>注意：23:00 已进入次日日柱，但仍属于子时；计算时干时，必须使用按子初换日规则确定的日干。</p>
+</blockquote>
+<h3>3.2 五鼠遁（时干）</h3>
+<table>
+<thead>
+<tr>
+<th>日干</th>
+<th>子时起始</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>甲、己</td>
+<td>甲子</td>
+</tr>
+<tr>
+<td>乙、庚</td>
+<td>丙子</td>
+</tr>
+<tr>
+<td>丙、辛</td>
+<td>戊子</td>
+</tr>
+<tr>
+<td>丁、壬</td>
+<td>庚子</td>
+</tr>
+<tr>
+<td>戊、癸</td>
+<td>壬子</td>
+</tr>
+</tbody>
+</table>
+<p>从子时起按十二时辰顺序顺推天干。</p>
+<hr />
+<h2>4. 地支藏干（v0.2 新增）</h2>
+<h3>4.1 规则摘要</h3>
+<table>
+<thead>
+<tr>
+<th>编号</th>
+<th>规则</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R13</td>
+<td>每个地支按「本气 → 中气 → 余气」固定顺序包含其藏干</td>
+</tr>
+<tr>
+<td>R14</td>
+<td>藏干逐一对日干计算十神（同天干十神算法）</td>
+</tr>
+<tr>
+<td>R15</td>
+<td>五行统计使用加权法：天干 1.0，本气 0.6，中气 0.3，余气 0.1；每支归一化到 1.0</td>
+</tr>
+<tr>
+<td>R16</td>
+<td>本气/中气/余气必须区分角色，不得混同</td>
+</tr>
+</tbody>
+</table>
+<h3>4.2 藏干总表（本产品标准）</h3>
+<table>
+<thead>
+<tr>
+<th>地支</th>
+<th>本气</th>
+<th>中气</th>
+<th>余气</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>子</td>
+<td>癸</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>丑</td>
+<td>己</td>
+<td>癸</td>
+<td>辛</td>
+</tr>
+<tr>
+<td>寅</td>
+<td>甲</td>
+<td>丙</td>
+<td>戊</td>
+</tr>
+<tr>
+<td>卯</td>
+<td>乙</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>辰</td>
+<td>戊</td>
+<td>乙</td>
+<td>癸</td>
+</tr>
+<tr>
+<td>巳</td>
+<td>丙</td>
+<td>庚</td>
+<td>戊</td>
+</tr>
+<tr>
+<td>午</td>
+<td>丁</td>
+<td>己</td>
+<td>—</td>
+</tr>
+<tr>
+<td>未</td>
+<td>己</td>
+<td>丁</td>
+<td>乙</td>
+</tr>
+<tr>
+<td>申</td>
+<td>庚</td>
+<td>壬</td>
+<td>戊</td>
+</tr>
+<tr>
+<td>酉</td>
+<td>辛</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>戌</td>
+<td>戊</td>
+<td>辛</td>
+<td>丁</td>
+</tr>
+<tr>
+<td>亥</td>
+<td>壬</td>
+<td>甲</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p><strong>排列约定</strong>：表中从左到右即程序输出顺序，固定为 本气 → 中气 → 余气。不得按笔画、五行或拼音排序。</p>
+<p><strong>依据</strong>：子平八字通行藏干表（本气、中气、余气三层）。四库土（辰戌丑未）藏三干，四正（子午卯酉）藏一至二干，四生（寅申巳亥）藏三干。</p>
+<h3>4.3 藏干参与十神计算</h3>
+<p>十神以<strong>日干</strong>为日主，与每个藏干（按天干对待）逐一比较：</p>
+<ol>
+<li>先看五行生克关系，确定十神大类：</li>
+<li>同我 → 比肩 / 劫财</li>
+<li>我生 → 食神 / 伤官</li>
+<li>我克 → 偏财 / 正财</li>
+<li>克我 → 七杀 / 正官</li>
+<li>生我 → 偏印 / 正印</li>
+<li>再看阴阳：<strong>同阴阳取偏（比肩、食神、偏财、七杀、偏印）</strong>，<strong>异阴阳取正（劫财、伤官、正财、正官、正印）</strong>。</li>
+</ol>
+<blockquote>
+<p>说明：不同流派对个别名称有差异（如七杀亦称偏官、偏印亦称枭神），本产品统一用上表名称。</p>
+</blockquote>
+<p><strong>输出格式</strong>：每个地支下展示「藏干(十神)」列表，顺序同 4.2。示例（日主甲）：</p>
+<pre><code>寅：甲(比肩) 丙(食神) 戊(偏财)
+</code></pre>
+<p>本气的十神即该地支的「主气十神」，可用于后续旺衰/格局判断；MVP 阶段仅展示，不参与判断。</p>
+<h3>4.4 藏干参与五行统计</h3>
+<p><strong>推荐方案：加权统计（R15）</strong></p>
+<table>
+<thead>
+<tr>
+<th>来源</th>
+<th>权重</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>天干（年/月/日/时）</td>
+<td>1.0 / 个</td>
+</tr>
+<tr>
+<td>地支本气</td>
+<td>0.6</td>
+</tr>
+<tr>
+<td>地支中气</td>
+<td>0.3</td>
+</tr>
+<tr>
+<td>地支余气</td>
+<td>0.1</td>
+</tr>
+</tbody>
+</table>
+<p><strong>归一化</strong>：每个地支的藏干权重之和归一到 1.0。</p>
+<ul>
+<li>一支一藏干：本气 1.0</li>
+<li>一支二藏干：本气 ≈ 0.667，中气 ≈ 0.333</li>
+<li>一支三藏干：本气 0.6，中气 0.3，余气 0.1</li>
+</ul>
+<p>四天干合计 4.0，四地支合计 4.0，总分 8.0；五行占比 = 该五行得分 / 8.0。</p>
+<p><strong>为什么不用"每个藏干算 1 分"</strong>：等权会让多藏干的地支（辰戌丑未）的余气权重超过只有一个本气的地支（子卯酉），与"本气为主"的传统认知不符。加权法能体现主次，且权重可在配置中调整。</p>
+<p><strong>为什么不让 AI 统计</strong>：AI 无法保证加法和顺序稳定；统计必须由程序算，AI 只读出结果。</p>
+<p><strong>可选输出（测试辅助）</strong>：
+- <code>weighted</code>：上述加权结果（默认）
+- <code>simple</code>：只统计天干 + 地支本气（便于交叉验证）</p>
+<h3>4.5 数据结构设计</h3>
+<pre><code class="language-python"># 天干与五元素
+STEMS = [&quot;甲&quot;, &quot;乙&quot;, &quot;丙&quot;, &quot;丁&quot;, &quot;戊&quot;, &quot;己&quot;, &quot;庚&quot;, &quot;辛&quot;, &quot;壬&quot;, &quot;癸&quot;]
+STEM_ELEMENT = {
+    &quot;甲&quot;: &quot;木&quot;, &quot;乙&quot;: &quot;木&quot;, &quot;丙&quot;: &quot;火&quot;, &quot;丁&quot;: &quot;火&quot;, &quot;戊&quot;: &quot;土&quot;,
+    &quot;己&quot;: &quot;土&quot;, &quot;庚&quot;: &quot;金&quot;, &quot;辛&quot;: &quot;金&quot;, &quot;壬&quot;: &quot;水&quot;, &quot;癸&quot;: &quot;水&quot;,
+}
+STEM_POLARITY = {  # 阳 / 阴
+    &quot;甲&quot;: &quot;阳&quot;, &quot;乙&quot;: &quot;阴&quot;, &quot;丙&quot;: &quot;阳&quot;, &quot;丁&quot;: &quot;阴&quot;, &quot;戊&quot;: &quot;阳&quot;,
+    &quot;己&quot;: &quot;阴&quot;, &quot;庚&quot;: &quot;阳&quot;, &quot;辛&quot;: &quot;阴&quot;, &quot;壬&quot;: &quot;阳&quot;, &quot;癸&quot;: &quot;阴&quot;,
+}
+
+# 地支藏干：下标即角色（0 本气，1 中气，2 余气）
+BRANCH_HIDDEN = {
+    &quot;子&quot;: (&quot;癸&quot;,),
+    &quot;丑&quot;: (&quot;己&quot;, &quot;癸&quot;, &quot;辛&quot;),
+    &quot;寅&quot;: (&quot;甲&quot;, &quot;丙&quot;, &quot;戊&quot;),
+    &quot;卯&quot;: (&quot;乙&quot;,),
+    &quot;辰&quot;: (&quot;戊&quot;, &quot;乙&quot;, &quot;癸&quot;),
+    &quot;巳&quot;: (&quot;丙&quot;, &quot;庚&quot;, &quot;戊&quot;),
+    &quot;午&quot;: (&quot;丁&quot;, &quot;己&quot;),
+    &quot;未&quot;: (&quot;己&quot;, &quot;丁&quot;, &quot;乙&quot;),
+    &quot;申&quot;: (&quot;庚&quot;, &quot;壬&quot;, &quot;戊&quot;),
+    &quot;酉&quot;: (&quot;辛&quot;,),
+    &quot;戌&quot;: (&quot;戊&quot;, &quot;辛&quot;, &quot;丁&quot;),
+    &quot;亥&quot;: (&quot;壬&quot;, &quot;甲&quot;),
+}
+
+ROLE_NAME = (&quot;本气&quot;, &quot;中气&quot;, &quot;余气&quot;)
+ROLE_WEIGHT = {&quot;本气&quot;: 0.6, &quot;中气&quot;: 0.3, &quot;余气&quot;: 0.1}
+</code></pre>
+<p><strong>接口约定（建议）</strong>：</p>
+<pre><code class="language-python">def hidden_stems(branch: str) -&gt; list[tuple[str, str]]:
+    &quot;&quot;&quot;返回 [(藏干, 角色)]，顺序为本气→中气→余气&quot;&quot;&quot;
+
+def ten_god(day_stem: str, other_stem: str) -&gt; str:
+    &quot;&quot;&quot;返回比肩/劫财/.../正印&quot;&quot;&quot;
+
+def five_element_scores(chart: dict, method: str = &quot;weighted&quot;) -&gt; dict[str, float]:
+    &quot;&quot;&quot;输入四柱 → 输出 五行→得分 的字典&quot;&quot;&quot;
+</code></pre>
+<h3>4.6 测试向量（可写成断言）</h3>
+<p><strong>藏干表完整性</strong>：
+- <code>len(BRANCH_HIDDEN) == 12</code>
+- <code>BRANCH_HIDDEN["子"] == ("癸",)</code>
+- <code>BRANCH_HIDDEN["丑"] == ("己", "癸", "辛")</code></p>
+<p><strong>十神（日主甲）</strong>：
+- <code>ten_god("甲", "甲") == "比肩"</code>
+- <code>ten_god("甲", "乙") == "劫财"</code>
+- <code>ten_god("甲", "丙") == "食神"</code>
+- <code>ten_god("甲", "丁") == "伤官"</code>
+- <code>ten_god("甲", "戊") == "偏财"</code>
+- <code>ten_god("甲", "己") == "正财"</code>
+- <code>ten_god("甲", "庚") == "七杀"</code>
+- <code>ten_god("甲", "辛") == "正官"</code>
+- <code>ten_god("甲", "壬") == "偏印"</code>
+- <code>ten_god("甲", "癸") == "正印"</code></p>
+<p><strong>十神（日主癸）</strong>：
+- <code>ten_god("癸", "己") == "七杀"</code>
+- <code>ten_god("癸", "辛") == "偏印"</code>
+- <code>ten_god("癸", "癸") == "比肩"</code></p>
+<p><strong>五行统计（method="weighted"）</strong>：
+- 输入：四干 = 甲甲甲甲，四支 = 寅寅寅寅
+- 寅藏 甲(本 0.6) / 丙(中 0.3) / 戊(余 0.1)，归一化后不变
+- 期望：木 = 4.0 + 4×0.6 = <strong>6.4</strong>；火 = 4×0.3 = <strong>1.2</strong>；土 = 4×0.1 = <strong>0.4</strong>；总分 8.0
+- 占比：木 80% / 火 15% / 土 5%
+- <code>simple</code> 模式（只算天干 + 地支本气，各 1.0）同一输入：木 = 4.0 + 4×1.0 = <strong>8.0</strong>，火 0，土 0（总分 8.0，占比 100%）
+- 两种模式的输出结构一致，便于交叉验证</p>
+<h3>4.7 流派差异与决策记录</h3>
+<table>
+<thead>
+<tr>
+<th>决策</th>
+<th>本产品选择</th>
+<th>差异说明</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D01 藏干表</td>
+<td>子平通行表（见 4.2）</td>
+<td>少数流派在巳/申的中余气顺序或个别藏干上有出入</td>
+<td>通行度最高、跨工具结果一致性最好</td>
+</tr>
+<tr>
+<td>D02 藏干顺序</td>
+<td>本气→中气→余气</td>
+<td>无</td>
+<td>传统表述顺序，便于人工核对</td>
+</tr>
+<tr>
+<td>D03 五行权重</td>
+<td>本 0.6 / 中 0.3 / 余 0.1，逐支归一</td>
+<td>有流派等权、有流派只看本气、有流派加旺相休囚死</td>
+<td>体现主次且可配置；不把"权重"说成命理真理</td>
+</tr>
+<tr>
+<td>D04 藏干十神</td>
+<td>逐干计算并展示</td>
+<td>少数工具只显示本气十神</td>
+<td>信息更完整，且可回退只看本气</td>
+</tr>
+<tr>
+<td>D05 藏干用途</td>
+<td>展示 + 五行统计；暂不参与旺衰/格局</td>
+<td>进阶流派会用藏干做旺衰、透干、通根</td>
+<td>MVP 先保可测试性，后续版本可加</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>5. 基础表：阴阳、五行、十神</h2>
+<h3>5.1 天干</h3>
+<table>
+<thead>
+<tr>
+<th>序</th>
+<th>天干</th>
+<th>五行</th>
+<th>阴阳</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>甲</td>
+<td>木</td>
+<td>阳</td>
+</tr>
+<tr>
+<td>1</td>
+<td>乙</td>
+<td>木</td>
+<td>阴</td>
+</tr>
+<tr>
+<td>2</td>
+<td>丙</td>
+<td>火</td>
+<td>阳</td>
+</tr>
+<tr>
+<td>3</td>
+<td>丁</td>
+<td>火</td>
+<td>阴</td>
+</tr>
+<tr>
+<td>4</td>
+<td>戊</td>
+<td>土</td>
+<td>阳</td>
+</tr>
+<tr>
+<td>5</td>
+<td>己</td>
+<td>土</td>
+<td>阴</td>
+</tr>
+<tr>
+<td>6</td>
+<td>庚</td>
+<td>金</td>
+<td>阳</td>
+</tr>
+<tr>
+<td>7</td>
+<td>辛</td>
+<td>金</td>
+<td>阴</td>
+</tr>
+<tr>
+<td>8</td>
+<td>壬</td>
+<td>水</td>
+<td>阳</td>
+</tr>
+<tr>
+<td>9</td>
+<td>癸</td>
+<td>水</td>
+<td>阴</td>
+</tr>
+</tbody>
+</table>
+<h3>5.2 地支</h3>
+<table>
+<thead>
+<tr>
+<th>序</th>
+<th>地支</th>
+<th>五行</th>
+<th>阴阳</th>
+<th>藏干数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>子</td>
+<td>水</td>
+<td>阳</td>
+<td>1</td>
+</tr>
+<tr>
+<td>1</td>
+<td>丑</td>
+<td>土</td>
+<td>阴</td>
+<td>3</td>
+</tr>
+<tr>
+<td>2</td>
+<td>寅</td>
+<td>木</td>
+<td>阳</td>
+<td>3</td>
+</tr>
+<tr>
+<td>3</td>
+<td>卯</td>
+<td>木</td>
+<td>阴</td>
+<td>1</td>
+</tr>
+<tr>
+<td>4</td>
+<td>辰</td>
+<td>土</td>
+<td>阳</td>
+<td>3</td>
+</tr>
+<tr>
+<td>5</td>
+<td>巳</td>
+<td>火</td>
+<td>阴</td>
+<td>3</td>
+</tr>
+<tr>
+<td>6</td>
+<td>午</td>
+<td>火</td>
+<td>阳</td>
+<td>2</td>
+</tr>
+<tr>
+<td>7</td>
+<td>未</td>
+<td>土</td>
+<td>阴</td>
+<td>3</td>
+</tr>
+<tr>
+<td>8</td>
+<td>申</td>
+<td>金</td>
+<td>阳</td>
+<td>3</td>
+</tr>
+<tr>
+<td>9</td>
+<td>酉</td>
+<td>金</td>
+<td>阴</td>
+<td>1</td>
+</tr>
+<tr>
+<td>10</td>
+<td>戌</td>
+<td>土</td>
+<td>阳</td>
+<td>3</td>
+</tr>
+<tr>
+<td>11</td>
+<td>亥</td>
+<td>水</td>
+<td>阴</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>地支阴阳按序数：偶数为阳、奇数为阴。</p>
+</blockquote>
+<h3>5.3 五行生克</h3>
+<ul>
+<li><strong>相生</strong>：木 → 火 → 土 → 金 → 水 → 木</li>
+<li><strong>相克</strong>：木克土、土克水、水克火、火克金、金克木</li>
+</ul>
+<h3>5.4 十神判定规则（R17）</h3>
+<p>以<strong>日干</strong>为日主，与另一个天干比较，两步：</p>
+<ol>
+<li>看五行关系定大类</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>关系</th>
+<th>同阴阳</th>
+<th>异阴阳</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>同我</td>
+<td>比肩</td>
+<td>劫财</td>
+</tr>
+<tr>
+<td>我生</td>
+<td>食神</td>
+<td>伤官</td>
+</tr>
+<tr>
+<td>我克</td>
+<td>偏财</td>
+<td>正财</td>
+</tr>
+<tr>
+<td>克我</td>
+<td>七杀</td>
+<td>正官</td>
+</tr>
+<tr>
+<td>生我</td>
+<td>偏印</td>
+<td>正印</td>
+</tr>
+</tbody>
+</table>
+<ol>
+<li><strong>同阴阳为"偏"类，异阴阳为"正"类</strong>（比肩/劫财、食神/伤官、偏财/正财、七杀/正官、偏印/正印）。</li>
+</ol>
+<h3>5.5 十神完整对照表（可直接当查表用）</h3>
+<table>
+<thead>
+<tr>
+<th>日干</th>
+<th>比肩</th>
+<th>劫财</th>
+<th>食神</th>
+<th>伤官</th>
+<th>偏财</th>
+<th>正财</th>
+<th>七杀</th>
+<th>正官</th>
+<th>偏印</th>
+<th>正印</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>甲</td>
+<td>甲</td>
+<td>乙</td>
+<td>丙</td>
+<td>丁</td>
+<td>戊</td>
+<td>己</td>
+<td>庚</td>
+<td>辛</td>
+<td>壬</td>
+<td>癸</td>
+</tr>
+<tr>
+<td>乙</td>
+<td>乙</td>
+<td>甲</td>
+<td>丁</td>
+<td>丙</td>
+<td>己</td>
+<td>戊</td>
+<td>辛</td>
+<td>庚</td>
+<td>癸</td>
+<td>壬</td>
+</tr>
+<tr>
+<td>丙</td>
+<td>丙</td>
+<td>丁</td>
+<td>戊</td>
+<td>己</td>
+<td>庚</td>
+<td>辛</td>
+<td>壬</td>
+<td>癸</td>
+<td>甲</td>
+<td>乙</td>
+</tr>
+<tr>
+<td>丁</td>
+<td>丁</td>
+<td>丙</td>
+<td>己</td>
+<td>戊</td>
+<td>辛</td>
+<td>庚</td>
+<td>癸</td>
+<td>壬</td>
+<td>乙</td>
+<td>甲</td>
+</tr>
+<tr>
+<td>戊</td>
+<td>戊</td>
+<td>己</td>
+<td>庚</td>
+<td>辛</td>
+<td>壬</td>
+<td>癸</td>
+<td>甲</td>
+<td>乙</td>
+<td>丙</td>
+<td>丁</td>
+</tr>
+<tr>
+<td>己</td>
+<td>己</td>
+<td>戊</td>
+<td>辛</td>
+<td>庚</td>
+<td>癸</td>
+<td>壬</td>
+<td>乙</td>
+<td>甲</td>
+<td>丁</td>
+<td>丙</td>
+</tr>
+<tr>
+<td>庚</td>
+<td>庚</td>
+<td>辛</td>
+<td>壬</td>
+<td>癸</td>
+<td>甲</td>
+<td>乙</td>
+<td>丙</td>
+<td>丁</td>
+<td>戊</td>
+<td>己</td>
+</tr>
+<tr>
+<td>辛</td>
+<td>辛</td>
+<td>庚</td>
+<td>癸</td>
+<td>壬</td>
+<td>乙</td>
+<td>甲</td>
+<td>丁</td>
+<td>丙</td>
+<td>己</td>
+<td>戊</td>
+</tr>
+<tr>
+<td>壬</td>
+<td>壬</td>
+<td>癸</td>
+<td>甲</td>
+<td>乙</td>
+<td>丙</td>
+<td>丁</td>
+<td>戊</td>
+<td>己</td>
+<td>庚</td>
+<td>辛</td>
+</tr>
+<tr>
+<td>癸</td>
+<td>癸</td>
+<td>壬</td>
+<td>乙</td>
+<td>甲</td>
+<td>丁</td>
+<td>丙</td>
+<td>己</td>
+<td>戊</td>
+<td>辛</td>
+<td>庚</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>实现时建议<strong>用规则函数算</strong>、测试时用这张表断言，避免硬编码双份数据。</p>
+</blockquote>
+<hr />
+<h2>6. 四柱算法</h2>
+<h3>6.0 总流程</h3>
+<pre><code>输入（公历或农历 + 时间 + 城市）
+  → 统一为绝对时刻（UTC）与当地民用日期时间
+  → 年柱（立春）
+  → 月柱（十二节）
+  → 日柱（23:00 换日）
+  → 时柱（时辰 + 五鼠遁）
+  → 藏干 / 十神 / 五行统计
+  → 输出 JSON
+</code></pre>
+<p><strong>关键约定</strong>：</p>
+<ul>
+<li>所有"节气比较"使用<strong>绝对时刻（UTC）</strong>，避免时区换算错误。</li>
+<li>年柱、月柱、日柱、时柱都只用<strong>出生地当地标准时间</strong>的日期与时间。</li>
+<li>日柱、时柱的换日点为 <strong>23:00</strong>。</li>
+</ul>
+<h3>6.1 年柱（R18）</h3>
+<p>规则：以<strong>立春精确时刻</strong>为年界。</p>
+<ol>
+<li>计算出生年份的立春时刻 <code>L</code>（UTC）</li>
+<li>若 <code>出生时刻 &lt; L</code>，太阳年 = 出生年份 − 1；否则 = 出生年份</li>
+<li>年干支序号 = <code>(太阳年 − 4) mod 60</code>，0 对应甲子</li>
+</ol>
+<p>示例：1984 → (1984−4) mod 60 = 0 → <strong>甲子</strong>；2024 → 40 → <strong>甲辰</strong>。</p>
+<blockquote>
+<p>例：2024-02-04 16:00（立春 16:26:53 前）→ 年柱仍是 <strong>癸卯</strong>；17:00 → <strong>甲辰</strong>。</p>
+</blockquote>
+<h3>6.2 月柱（R19）</h3>
+<p>规则：<strong>十二节</strong>划分月份（不是农历月，也不是中气）。</p>
+<table>
+<thead>
+<tr>
+<th>月支</th>
+<th>起始节</th>
+<th>结束节</th>
+<th>公历大致区间</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>寅</td>
+<td>立春</td>
+<td>惊蛰</td>
+<td>2 月 3 日–3 月 5 日</td>
+</tr>
+<tr>
+<td>卯</td>
+<td>惊蛰</td>
+<td>清明</td>
+<td>3 月 5 日–4 月 4 日</td>
+</tr>
+<tr>
+<td>辰</td>
+<td>清明</td>
+<td>立夏</td>
+<td>4 月 4 日–5 月 5 日</td>
+</tr>
+<tr>
+<td>巳</td>
+<td>立夏</td>
+<td>芒种</td>
+<td>5 月 5 日–6 月 5 日</td>
+</tr>
+<tr>
+<td>午</td>
+<td>芒种</td>
+<td>小暑</td>
+<td>6 月 5 日–7 月 6 日</td>
+</tr>
+<tr>
+<td>未</td>
+<td>小暑</td>
+<td>立秋</td>
+<td>7 月 6 日–8 月 7 日</td>
+</tr>
+<tr>
+<td>申</td>
+<td>立秋</td>
+<td>白露</td>
+<td>8 月 7 日–9 月 7 日</td>
+</tr>
+<tr>
+<td>酉</td>
+<td>白露</td>
+<td>寒露</td>
+<td>9 月 7 日–10 月 8 日</td>
+</tr>
+<tr>
+<td>戌</td>
+<td>寒露</td>
+<td>立冬</td>
+<td>10 月 8 日–11 月 7 日</td>
+</tr>
+<tr>
+<td>亥</td>
+<td>立冬</td>
+<td>大雪</td>
+<td>11 月 7 日–12 月 7 日</td>
+</tr>
+<tr>
+<td>子</td>
+<td>大雪</td>
+<td>小寒</td>
+<td>12 月 7 日–1 月 5 日</td>
+</tr>
+<tr>
+<td>丑</td>
+<td>小寒</td>
+<td>立春</td>
+<td>1 月 5 日–2 月 4 日</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>判断方法：找到出生时刻<strong>所在区间</strong>，得到月支。</li>
+<li>月支序号：寅=0, 卯=1, …, 丑=11。</li>
+</ul>
+<p><strong>月干（五虎遁）</strong>：年干决定寅月天干，之后逐月顺推。</p>
+<table>
+<thead>
+<tr>
+<th>年干</th>
+<th>寅月</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>甲、己</td>
+<td>丙寅</td>
+</tr>
+<tr>
+<td>乙、庚</td>
+<td>戊寅</td>
+</tr>
+<tr>
+<td>丙、辛</td>
+<td>庚寅</td>
+</tr>
+<tr>
+<td>丁、壬</td>
+<td>壬寅</td>
+</tr>
+<tr>
+<td>戊、癸</td>
+<td>甲寅</td>
+</tr>
+</tbody>
+</table>
+<p>公式：</p>
+<pre><code>月干序号 = (寅月起始干序号 + 月支序号) mod 10
+</code></pre>
+<p>示例：2024（甲辰年）立春后 → 寅月 → 丙寅；到卯月 → 丁卯。</p>
+<h3>6.3 日柱（R20）</h3>
+<p>规则：<strong>23:00 换日</strong>（子初换日）。</p>
+<p>实现：</p>
+<ol>
+<li>取"日期" <code>d</code>：若当地时间为 23:00–23:59，则 <code>d = 次日</code>；否则 <code>d = 当日</code>。</li>
+<li>以 <strong>2000-01-01 为戊午日</strong>（序号 54）为锚点：</li>
+</ol>
+<pre><code>日干支序号 = (54 + (d − 2000-01-01).days) mod 60
+</code></pre>
+<p>0 = 甲子。</p>
+<p>验证：
+- 2024-02-10：<code>(54 + 8812) mod 60 = 40</code> → <strong>甲辰日</strong> ✓
+- 1999-12-31：→ 戊午前一天 → <strong>丁巳日</strong>
+- 2024-02-10 23:30 → 按次日 2024-02-11 算 → <strong>乙巳日</strong></p>
+<blockquote>
+<p>注意：日柱只看<strong>日期 + 23:00 规则</strong>，不随时分秒变化（除 23:00 跨日）。</p>
+</blockquote>
+<h3>6.4 时柱（R21）</h3>
+<p><strong>时支</strong>：按 3.1 节的十二时辰表，取出生时刻所在时辰（23:00–00:59 = 子时）。</p>
+<p><strong>时干（五鼠遁）</strong>：用<strong>已按 23:00 规则处理后的日干</strong>。</p>
+<table>
+<thead>
+<tr>
+<th>日干</th>
+<th>子时起始</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>甲、己</td>
+<td>甲子</td>
+</tr>
+<tr>
+<td>乙、庚</td>
+<td>丙子</td>
+</tr>
+<tr>
+<td>丙、辛</td>
+<td>戊子</td>
+</tr>
+<tr>
+<td>丁、壬</td>
+<td>庚子</td>
+</tr>
+<tr>
+<td>戊、癸</td>
+<td>壬子</td>
+</tr>
+</tbody>
+</table>
+<p>公式：</p>
+<pre><code>子时起始干序号 = (日干序号 mod 5) * 2
+时干序号 = (子时起始干序号 + 时支序号) mod 10
+</code></pre>
+<p>示例：日干甲，午时（序号 6）→ 甲子起 → 甲+6 = 庚 → <strong>庚午时</strong>。</p>
+<h3>6.5 四柱计算的依赖顺序</h3>
+<pre><code>年柱（需要立春）
+  ↓ 年干 → 五虎遁 → 月干
+月柱（需要十二节 + 月支）
+  ↓
+日柱（独立：日期 + 23:00 规则）
+  ↓
+时柱（需要日干 + 时辰）
+</code></pre>
+<p>年柱和月柱共享同一份节气数据；建议一次加载当年 + 前后一年的节气表。</p>
+<hr />
+<h2>7. 时区与出生地（R22）</h2>
+<ol>
+<li>出生地精确到<strong>城市</strong>，每个城市映射到一个 IANA 时区，例如：</li>
+<li>北京 / 上海 / 广州 → <code>Asia/Shanghai</code></li>
+<li>香港 → <code>Asia/Hong_Kong</code>，台北 → <code>Asia/Taipei</code>，澳门 → <code>Asia/Macau</code></li>
+<li>东京 → <code>Asia/Tokyo</code>，首尔 → <code>Asia/Seoul</code>，新加坡 → <code>Asia/Singapore</code></li>
+<li>伦敦 → <code>Europe/London</code>，纽约 → <code>America/New_York</code>，洛杉矶 → <code>America/Los_Angeles</code></li>
+<li>中国大陆所有城市<strong>统一使用 UTC+8</strong>（北京时间）。</li>
+<li><strong>不使用真太阳时</strong>（R04）：经度差异不修正，只按所在时区的标准时间。</li>
+<li>夏令时：本产品按"标准时间"处理，<strong>不做历史 DST 修正</strong>（如中国 1986–1991 年的夏令时），此点记为已知简化。</li>
+<li>时间解析后立即转成 UTC 存储，用于和节气时刻比较。</li>
+</ol>
+<hr />
+<h2>8. 农历转换（R23）</h2>
+<ol>
+<li>输入：农历 <code>年/月/日</code> + <code>是否闰月</code>；</li>
+<li>校验：<code>该年该月是否存在闰月</code>（不存在直接报错，不静默回退）；</li>
+<li>转换到公历日期，再按 6.x 的规则排盘；</li>
+<li><strong>注意：排盘年份按立春划分，不是农历正月初一。</strong></li>
+</ol>
+<p>例：农历 1984 年正月初一 = 公历 1984-02-02，但 1984 立春在 2 月 4 日 15:19 → 年柱仍为 <strong>癸亥</strong>（1983），直到立春后才变甲子。</p>
+<p><strong>历法库建议</strong>：用纯 Python 的 <code>lunar-python</code> 或 <code>sxtwl</code> 做节气/农历计算；实现时<strong>两个库交叉验证</strong>，测试固定库版本号。</p>
+<p><strong>精度要求</strong>：节气时刻误差 ≤ 1 分钟；边界时刻（如立春前 1 分钟）必须有测试用例。</p>
+<hr />
+<h2>9. 缺失数据与降级（R24）</h2>
+<table>
+<thead>
+<tr>
+<th>缺失项</th>
+<th>处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>出生时间未知</td>
+<td>时柱 = <code>null</code>；不得编造时柱；五行统计只统计已确定的三柱，并在输出里标注 <code>coverage: 3</code></td>
+</tr>
+<tr>
+<td>出生城市未知</td>
+<td>阻断排盘，提示必须填写（R08）；MVP 不允许默认北京</td>
+</tr>
+<tr>
+<td>只有日期没有时间</td>
+<td>同"时间未知"</td>
+</tr>
+<tr>
+<td>农历闰月输入非法</td>
+<td>报错并给出提示，不自动纠正</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>10. 输出 JSON 结构（R25）</h2>
+<pre><code class="language-json">{
+  &quot;input&quot;: {
+    &quot;calendar&quot;: &quot;solar&quot;,
+    &quot;birth_local&quot;: &quot;2024-02-10T12:00:00&quot;,
+    &quot;city&quot;: &quot;北京&quot;,
+    &quot;timezone&quot;: &quot;Asia/Shanghai&quot;
+  },
+  &quot;pillars&quot;: {
+    &quot;year&quot;:  {&quot;stem&quot;: &quot;甲&quot;, &quot;branch&quot;: &quot;辰&quot;, &quot;hidden&quot;: [
+        {&quot;stem&quot;: &quot;戊&quot;, &quot;role&quot;: &quot;本气&quot;, &quot;ten_god&quot;: &quot;偏财&quot;},
+        {&quot;stem&quot;: &quot;乙&quot;, &quot;role&quot;: &quot;中气&quot;, &quot;ten_god&quot;: &quot;劫财&quot;},
+        {&quot;stem&quot;: &quot;癸&quot;, &quot;role&quot;: &quot;余气&quot;, &quot;ten_god&quot;: &quot;正印&quot;}
+    ]},
+    &quot;month&quot;: {&quot;stem&quot;: &quot;丙&quot;, &quot;branch&quot;: &quot;寅&quot;, &quot;hidden&quot;: [
+        {&quot;stem&quot;: &quot;甲&quot;, &quot;role&quot;: &quot;本气&quot;, &quot;ten_god&quot;: &quot;比肩&quot;},
+        {&quot;stem&quot;: &quot;丙&quot;, &quot;role&quot;: &quot;中气&quot;, &quot;ten_god&quot;: &quot;食神&quot;},
+        {&quot;stem&quot;: &quot;戊&quot;, &quot;role&quot;: &quot;余气&quot;, &quot;ten_god&quot;: &quot;偏财&quot;}
+    ]},
+    &quot;day&quot;:   {&quot;stem&quot;: &quot;甲&quot;, &quot;branch&quot;: &quot;辰&quot;, &quot;hidden&quot;: [...]},
+    &quot;hour&quot;:  {&quot;stem&quot;: &quot;庚&quot;, &quot;branch&quot;: &quot;午&quot;, &quot;hidden&quot;: [...]}
+  },
+  &quot;five_elements&quot;: {
+    &quot;weighted&quot;: {&quot;木&quot;: 2.4, &quot;火&quot;: 1.3, &quot;土&quot;: 1.7, &quot;金&quot;: 1.1, &quot;水&quot;: 1.5},   // 数值仅示意结构
+    &quot;total&quot;: 8.0
+  },
+  &quot;meta&quot;: {
+    &quot;rules_version&quot;: &quot;0.3&quot;,
+    &quot;day_boundary&quot;: &quot;23:00&quot;,
+    &quot;solar_term_source&quot;: &quot;sxtwl@x.y.z&quot;,
+    &quot;coverage&quot;: 4
+  }
+}
+</code></pre>
+<p><strong>要求</strong>：
+- 输出字段固定，AI 解读模块只能读这个结构；
+- 不让 AI 自己算四柱、十神、五行；
+- 任何字段为 <code>null</code> 时，AI 必须说"未知"，不得补全。</p>
+<hr />
+<h2>11. 测试用例集（R26）</h2>
+<table>
+<thead>
+<tr>
+<th>编号</th>
+<th>输入（北京时间）</th>
+<th>年柱</th>
+<th>月柱</th>
+<th>日柱</th>
+<th>时柱</th>
+<th>覆盖点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T01</td>
+<td>2000-01-01 12:00</td>
+<td>己卯</td>
+<td>丙子</td>
+<td>戊午</td>
+<td>戊午</td>
+<td>冬季跨年、子月</td>
+</tr>
+<tr>
+<td>T02</td>
+<td>2024-02-10 12:00</td>
+<td>甲辰</td>
+<td>丙寅</td>
+<td>甲辰</td>
+<td>庚午</td>
+<td>普通日、五鼠遁</td>
+</tr>
+<tr>
+<td>T03</td>
+<td>2024-02-10 23:30</td>
+<td>甲辰</td>
+<td>丙寅</td>
+<td>乙巳</td>
+<td>丙子</td>
+<td><strong>23:00 换日</strong> + 子时</td>
+</tr>
+<tr>
+<td>T04</td>
+<td>2024-02-04 16:00</td>
+<td>癸卯</td>
+<td>乙丑</td>
+<td>戊戌</td>
+<td>庚申</td>
+<td><strong>立春前</strong>（16:26:53 前）</td>
+</tr>
+<tr>
+<td>T05</td>
+<td>2024-02-04 17:00</td>
+<td>甲辰</td>
+<td>丙寅</td>
+<td>戊戌</td>
+<td>辛酉</td>
+<td><strong>立春后</strong></td>
+</tr>
+<tr>
+<td>T06</td>
+<td>农历 1984-01-01 12:00（公历 1984-02-02）</td>
+<td>癸亥</td>
+<td>乙丑</td>
+<td>丙寅</td>
+<td>甲午</td>
+<td>农历→公历 + 年界（立春前仍算前一年）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>断言要点</strong>：
+- T04 与 T05 只差 1 小时，年柱、月柱、时柱都变，日柱不变 → 验证立春精确时刻。
+- T03 与 T02 同日但时辰跨日 → 日柱从甲辰变乙巳，时干从甲子系变丙子系。
+- T06 验证"排盘年 ≠ 农历年"。
+- 所有用例固定<strong>历法库版本</strong>，并在测试报告中记录节气时刻来源。</p>
+<hr />
+<h2>12. 文档维护约定</h2>
+<ol>
+<li>每条规则有唯一编号（R01、R02…），实现和测试用例引用编号。</li>
+<li>有流派差异的规则必须写进决策记录表，注明理由。</li>
+<li>计算规则一旦发布，变更必须升版本号并记录。</li>
+<li>排盘模块与 AI 解读模块严格分离：AI 输入只有排盘 JSON，不得自行计算或修改。</li>
+<li>本说明书是"规则源"，代码是"实现"；两者不一致时以本文件为准，改代码或改文档都要走变更记录。</li>
+</ol>
+<hr />
+<h2>附录 A：实现记录（v0.4）</h2>
+<h3>A.1 已实现模块</h3>
+<table>
+<thead>
+<tr>
+<th>文件</th>
+<th>职责</th>
+<th>对应章节</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>zhiming/constants.py</code></td>
+<td>天干、地支、五行、阴阳、藏干、权重常量</td>
+<td>4.2 / 5.1 / 5.2</td>
+</tr>
+<tr>
+<td><code>zhiming/ten_god.py</code></td>
+<td>十神判定、藏干十神</td>
+<td>5.4 / 5.5</td>
+</tr>
+<tr>
+<td><code>zhiming/solar_terms.py</code></td>
+<td>节气时刻（lunar-python 数据源）</td>
+<td>6.1 / 6.2</td>
+</tr>
+<tr>
+<td><code>zhiming/pillars.py</code></td>
+<td>年/月/日/时柱</td>
+<td>6.1–6.4</td>
+</tr>
+<tr>
+<td><code>zhiming/five_elements.py</code></td>
+<td>五行统计（weighted / simple）</td>
+<td>4.4</td>
+</tr>
+<tr>
+<td><code>zhiming/lunar.py</code></td>
+<td>农历→公历（含闰月校验）</td>
+<td>8</td>
+</tr>
+<tr>
+<td><code>zhiming/bazi.py</code></td>
+<td>主流程 + JSON 输出</td>
+<td>6.0 / 10</td>
+</tr>
+<tr>
+<td><code>zhiming/__main__.py</code></td>
+<td>命令行入口</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h3>A.2 测试结果</h3>
+<p>运行命令：<code>python -m unittest discover -s tests -v</code>（工作目录 <code>D:\知命AI</code>）</p>
+<ul>
+<li>测试数：15</li>
+<li>结果：<strong>全部通过</strong></li>
+<li>覆盖：T01–T06 六个用例 + 十神 13 条向量 + 藏干顺序 + 五行权重 + 缺时柱降级 + 闰月校验</li>
+</ul>
+<h3>A.3 历法库选择与限制</h3>
+<ul>
+<li>选用 <strong>lunar-python 1.5.0</strong>（纯 Python，无编译依赖）。</li>
+<li>原计划用 <code>sxtwl</code> 做交叉验证：<strong>在 Python 3.13 下没有可用 wheel，源码编译失败</strong>，本版本暂未做交叉验证。</li>
+<li>影响：节气时刻来自单一数据源。缓解办法：实现阶段锁定版本号，测试记录节气来源；后续可用另一库或天文算法复核。</li>
+<li>已知差异：lunar-python 给出的 2024 年立春为 <code>2024-02-04 16:27:07</code>（北京时间），与部分资料上的 <code>16:26:53</code> 相差约 14 秒，在 ≤1 分钟容差内，测试用例用 16:00 / 17:00 规避了秒级争议。</li>
+</ul>
+<h3>A.4 输出精度约定</h3>
+<ul>
+<li>五行得分与占比保留 2 位小数。</li>
+<li>北京时间与 UTC 换算中不处理历史夏令时（见第 7 章已知简化）。</li>
+</ul>
+<h3>A.5 快速使用</h3>
+<pre><code class="language-powershell">cd D:\知命AI
+python -m zhiming &quot;2024-02-10 12:00&quot; --city 北京
+python examples/demo.py          # 打印完整 JSON
+python -m unittest discover -s tests -v
+</code></pre>
+</main>
+<footer class="site">
+  <p>知命 AI · 传统八字文化学习与互动工具 · AI 产品经理作品</p>
+  <p>八字属于传统文化解释体系，不是经科学验证的命运预测。本产品不对疾病、灾祸作确定性预测，不利用用户焦虑诱导付费。</p>
+</footer>
+</body></html>

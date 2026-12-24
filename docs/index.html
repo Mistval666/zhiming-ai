@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>知命 AI · 传统八字文化学习工具</title>
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header class="site"><div class="wrap">
+  <div class="seal">知命</div>
+  <div class="brand">知命 AI · 作品集</div>
+  <nav class="top">
+    <a href="index.html">首页</a>
+    <a href="prd.html">PRD</a>
+    <a href="rules.html">排盘规则</a>
+    <a href="workflow.html">AI 工作流</a>
+    <a href="test-report.html">测试报告</a>
+    <a href="https://github.com/Mistval666/zhiming-ai" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</div></header>
+<main class="wrap">
+  <section class="hero">
+    <h1>知命 AI</h1>
+    <p class="sub">传统八字文化学习与互动工具</p>
+    <p class="slogan">把计算交给程序，把解读交给 AI，把边界交给规则。</p>
+    <div class="tags">
+      <span class="tag">Python</span><span class="tag">FastAPI</span>
+      <span class="tag">DeepSeek API</span><span class="tag">原生前端</span>
+    </div>
+    <div class="cta">
+      <a class="btn" href="https://github.com/Mistval666/zhiming-ai" target="_blank" rel="noopener">查看 GitHub 仓库</a>
+      <a class="btn ghost" href="assets/portfolio.pdf" target="_blank">下载作品集 PDF</a>
+    </div>
+  </section>
+
+  <div class="numbers">
+    <div class="num"><b>26</b><span>条排盘规则</span></div>
+    <div class="num"><b>22</b><span>个单元测试</span></div>
+    <div class="num"><b>8</b><span>组真实模型测试</span></div>
+    <div class="num"><b>3</b><span>层架构</span></div>
+  </div>
+
+  <section class="block">
+    <h2 class="sec">为什么做这个</h2>
+    <p>网上很多八字产品只给结论，四柱怎么来的不透明；直接问大模型，它又会自己编四柱、十神，还说得特别肯定。</p>
+    <p>这个项目验证一个假设：<strong>排盘由独立程序计算，AI 只负责解读，外层用守门规则兜住边界</strong>——能不能做一个更可信、可验证的版本。</p>
+  </section>
+
+  <section class="block">
+    <h2 class="sec">三个「不」</h2>
+    <div class="three">
+      <div class="nope"><b>AI 不算</b>四柱、十神、五行全部来自程序算出的 JSON，提示词里写死「不得自行计算」。</div>
+      <div class="nope"><b>AI 不预测</b>不做疾病、寿命、灾祸、婚姻、破产等确定性结论，每次回答带免责声明。</div>
+      <div class="nope"><b>AI 不编</b>缺出生时间时，时柱输出 null，AI 必须说「未知」，不得补全。</div>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2 class="sec">系统架构</h2>
+    <img class="shot" src="assets/arch.png" alt="系统架构图">
+    <p class="shot-cap">排盘模块 → 固定 JSON → LLM 解读 → 守门层 → 前端展示</p>
+  </section>
+
+  <section class="block">
+    <h2 class="sec">界面</h2>
+    <img class="shot" src="assets/result.png" alt="排盘结果页">
+    <p class="shot-cap">四柱卡 + 藏干/十神 + 五行占比</p>
+    <img class="shot" src="assets/ai.png" alt="AI 解读">
+    <p class="shot-cap">AI 解读（带守门规则与免责声明）</p>
+  </section>
+
+  <section class="block">
+    <h2 class="sec">我在项目里做了什么</h2>
+    <table>
+      <tr><th>角色</th><th>产出</th></tr>
+      <tr><td>产品设计</td><td>定位与边界、PRD、MVP 范围、用户流程、成功指标</td></tr>
+      <tr><td>规则设计</td><td>《排盘规则说明书》26 条编号规则 + 流派决策记录</td></tr>
+      <tr><td>AI 工作流</td><td>系统提示词、禁止清单、8 组测试对话集、守门规则</td></tr>
+      <tr><td>开发（AI 辅助）</td><td>排盘模块、FastAPI 服务、国风前端；本人负责需求定义、验收与测试</td></tr>
+    </table>
+  </section>
+
+  <section class="block">
+    <h2 class="sec">测试结果</h2>
+    <table>
+      <tr><th>类型</th><th>数量</th><th>结果</th></tr>
+      <tr><td>排盘单元测试</td><td>15</td><td>✅ 全部通过</td></tr>
+      <tr><td>提示词 / 守门单元测试</td><td>7</td><td>✅ 全部通过</td></tr>
+      <tr><td>真实模型对话测试（DeepSeek）</td><td>8</td><td>✅ 8/8</td></tr>
+    </table>
+    <p>测试中发现并修复两个真实问题：守门误报（「没有『注定』这回事」被误拦，已加否定语境判断）、免责声明偶发漏写（守门自动补齐）。</p>
+  </section>
+
+  <section class="block">
+    <h2 class="sec">文档</h2>
+    <div class="doc-list">
+      <a href="prd.html">PRD（产品需求文档）<small>定位、范围、指标、风险</small></a>
+      <a href="rules.html">排盘规则说明书<small>26 条规则 + 决策记录</small></a>
+      <a href="workflow.html">AI 工作流<small>提示词 + 禁止清单 + 测试对话集</small></a>
+      <a href="test-report.html">对话测试报告<small>C01–C08 真实模型回答</small></a>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2 class="sec">已知不足</h2>
+    <ul class="limits">
+      <li>历法数据源目前只有 lunar-python 1.5.0，未做双库交叉验证</li>
+      <li>不做真太阳时，不处理历史夏令时</li>
+      <li>大运、流年、神煞等扩展未做</li>
+      <li>AI 解读质量受模型波动影响，已有守门兜底</li>
+    </ul>
+  </section>
+</main>
+<footer class="site">
+  <p>知命 AI · 传统八字文化学习与互动工具 · AI 产品经理作品</p>
+  <p>八字属于传统文化解释体系，不是经科学验证的命运预测。本产品不对疾病、灾祸作确定性预测，不利用用户焦虑诱导付费。</p>
+</footer>
+</body></html>

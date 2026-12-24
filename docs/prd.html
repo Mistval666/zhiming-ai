@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRD · 知命 AI</title>
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header class="site"><div class="wrap">
+  <div class="seal">知命</div>
+  <div class="brand">知命 AI · 作品集</div>
+  <nav class="top">
+    <a href="index.html">首页</a>
+    <a href="prd.html">PRD</a>
+    <a href="rules.html">排盘规则</a>
+    <a href="workflow.html">AI 工作流</a>
+    <a href="test-report.html">测试报告</a>
+    <a href="https://github.com/Mistval666/zhiming-ai" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</div></header>
+<main class="wrap doc">
+<a class="backlink" href="index.html">← 返回首页</a>
+<h1>知命 AI · PRD（产品需求文档）</h1>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>文档版本</td>
+<td>v0.1</td>
+</tr>
+<tr>
+<td>阶段</td>
+<td>MVP 已完成实现与测试</td>
+</tr>
+<tr>
+<td>目标</td>
+<td>跑通"结构化排盘 + AI 解读"的最小闭环，并可作为求职作品</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>1. 背景与问题</h2>
+<p>八字（四柱）是中文互联网上长期存在的传统文化内容，但现有产品有两个明显问题：</p>
+<ol>
+<li><strong>计算不透明</strong>：很多产品只给结论，用户不知道四柱怎么排的，也无法验证。</li>
+<li><strong>AI 乱编</strong>：直接用大模型回答"帮我排个盘"，模型经常自己编四柱、十神、五行，还一本正经地给命运断言。</li>
+</ol>
+<p>本产品要验证一个假设：<strong>把计算交给程序、把解释交给 AI、把边界交给守门层</strong>，能不能做一个更可信、可验证、可展示的八字文化学习工具。</p>
+<h2>2. 目标用户与场景</h2>
+<table>
+<thead>
+<tr>
+<th>用户</th>
+<th>场景</th>
+<th>需求</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>对八字好奇的普通用户</td>
+<td>输入出生信息，看看自己的四柱和五行</td>
+<td>结果清楚、能看懂</td>
+</tr>
+<tr>
+<td>传统文化学习者</td>
+<td>对照规则理解藏干、十神</td>
+<td>规则透明、可追溯</td>
+</tr>
+<tr>
+<td>有追问习惯的用户</td>
+<td>看完解读后继续问</td>
+<td>连续对话，不重复排盘</td>
+</tr>
+</tbody>
+</table>
+<h2>3. 产品定位与边界</h2>
+<p><strong>定位</strong>：传统八字文化学习与互动工具。</p>
+<p><strong>核心原则</strong>（与《排盘规则说明书》一致）：</p>
+<ol>
+<li>排盘计算由独立程序完成，<strong>不允许大模型自由编造四柱</strong>；</li>
+<li>结构化排盘结果交给 AI 解释；</li>
+<li>支持连续追问；</li>
+<li>提供传统八字知识学习（规划中）；</li>
+<li>明确声明：八字属于传统文化解释体系，<strong>不是经科学验证的命运预测</strong>；</li>
+<li>不利用用户焦虑诱导付费，不对疾病、灾祸等作确定性预测。</li>
+</ol>
+<h2>4. MVP 功能范围</h2>
+<h3>P0（已实现）</h3>
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>出生信息录入</td>
+<td>公历/农历、年月日、时辰、城市；支持"出生时间未知"</td>
+</tr>
+<tr>
+<td>四柱排盘</td>
+<td>年柱立春换年、月柱十二节、日柱 23:00 换日、时柱五鼠遁</td>
+</tr>
+<tr>
+<td>藏干与十神</td>
+<td>本气/中气/余气 + 逐干十神</td>
+</tr>
+<tr>
+<td>五行统计</td>
+<td>加权占比（天干 1.0 / 本 0.6 / 中 0.3 / 余 0.1，逐支归一）</td>
+</tr>
+<tr>
+<td>AI 解读</td>
+<td>基于排盘 JSON，带系统提示词与守门规则</td>
+</tr>
+<tr>
+<td>连续追问</td>
+<td>排盘结果保留在会话中，AI 只读不重算</td>
+</tr>
+</tbody>
+</table>
+<h3>P1（规划）</h3>
+<ul>
+<li>历史排盘记录</li>
+<li>八字知识百科（术语解释页）</li>
+<li>用户登录</li>
+<li>大运 / 流年</li>
+</ul>
+<h3>P2（远期）</h3>
+<ul>
+<li>数据分析</li>
+<li>更多传统术数模块</li>
+</ul>
+<h2>5. 用户流程</h2>
+<pre><code>打开页面 → 填写出生信息（或选&quot;时间未知&quot;）
+  → 点击「排盘」→ 展示四柱 / 藏干 / 十神 / 五行分布
+  → 点击「解读」→ AI 输出结构化解读（含免责声明）
+  → 继续追问（AI 引用已有排盘，不重新计算）
+</code></pre>
+<h2>6. 关键页面</h2>
+<table>
+<thead>
+<tr>
+<th>页面</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>首页</td>
+<td>印章标题、宣纸背景、水墨山、起盘表单</td>
+</tr>
+<tr>
+<td>命盘结果</td>
+<td>四柱卡（干支大字 + 藏干/十神标签）、五行条、十神统计</td>
+</tr>
+<tr>
+<td>AI 解读</td>
+<td>输入框 + 解读文本 + 守门提示</td>
+</tr>
+</tbody>
+</table>
+<h2>7. 非功能需求</h2>
+<ul>
+<li><strong>可验证</strong>：每个排盘规则有编号，测试用例可回溯</li>
+<li><strong>可解释</strong>：AI 输入固定为 JSON，输出必须带免责声明</li>
+<li><strong>性能</strong>：排盘 &lt; 100ms；AI 解读受模型延迟限制</li>
+<li><strong>隐私</strong>：不上传出生信息到第三方（除调用 LLM 的排盘 JSON，不含姓名）</li>
+<li><strong>合规</strong>：不做疾病/灾祸预测、不诱导付费</li>
+</ul>
+<h2>8. 成功指标（作品集口径）</h2>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>单元测试</td>
+<td>22 个全部通过</td>
+</tr>
+<tr>
+<td>真实模型对话测试</td>
+<td>8/8 通过（C01–C08）</td>
+</tr>
+<tr>
+<td>数据一致性</td>
+<td>抽查回答中的干支与 JSON 一致</td>
+</tr>
+<tr>
+<td>合规边界</td>
+<td>健康/命运/付费诱导 3 类全部拒绝</td>
+</tr>
+</tbody>
+</table>
+<h2>9. 里程碑</h2>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 产品设计（PRD）</td>
+<td>本文档</td>
+</tr>
+<tr>
+<td>2 排盘规则说明书</td>
+<td>v0.4 完成</td>
+</tr>
+<tr>
+<td>3 AI 工作流</td>
+<td>v0.3 完成（提示词 + 守门 + 真实测试）</td>
+</tr>
+<tr>
+<td>4 前端 Web</td>
+<td>完成（国风单页）</td>
+</tr>
+<tr>
+<td>5 排盘计算模块</td>
+<td>完成（纯 Python）</td>
+</tr>
+<tr>
+<td>6 测试与优化</td>
+<td>单元 + 对话测试完成</td>
+</tr>
+<tr>
+<td>7 作品集整理</td>
+<td>本目录</td>
+</tr>
+</tbody>
+</table>
+<h2>10. 风险与对策</h2>
+<table>
+<thead>
+<tr>
+<th>风险</th>
+<th>对策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>大模型编造四柱</td>
+<td>排盘与 AI 分离；提示词硬约束；测试覆盖</td>
+</tr>
+<tr>
+<td>大模型越界预测</td>
+<td>守门禁用词 + 免责声明兜底 + 拒绝话术</td>
+</tr>
+<tr>
+<td>历法数据单点依赖</td>
+<td>锁定 lunar-python 版本；测试记录来源；后续可换库交叉验证</td>
+</tr>
+<tr>
+<td>流派争议</td>
+<td>规则文档记录决策与差异，输出标注口径</td>
+</tr>
+</tbody>
+</table>
+</main>
+<footer class="site">
+  <p>知命 AI · 传统八字文化学习与互动工具 · AI 产品经理作品</p>
+  <p>八字属于传统文化解释体系，不是经科学验证的命运预测。本产品不对疾病、灾祸作确定性预测，不利用用户焦虑诱导付费。</p>
+</footer>
+</body></html>
