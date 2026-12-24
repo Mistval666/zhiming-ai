@@ -112,7 +112,3 @@ python -m zhiming "2024-02-10 12:00" --city 北京 --prompt
 | `.dockerignore` | 排除 `.env`、测试、作品集等 |
 | `部署说明.md` | 从 GitHub 上传到 Render 部署的逐步说明 |
 
-要点：部署时在平台控制台填环境变量 `DEEPSEEK_API_KEY`（不要写进代码）；免费层会休眠，首次访问需等 30–60 秒。
-服务端已加内存限流（排盘 60 次/分钟/IP，解读 6 次/分钟/IP）。
-
-> 临时分享也可以用 `ssh -R 80:localhost:8000 serveo.net`，但免费匿名隧道只有 **10 分钟**，不适合写进简历。
