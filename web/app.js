@@ -14,6 +14,8 @@ const EL_COLORS = {
 };
 
 let lastPaipan = null;
+let aiHistory = [];
+let knownCities = new Set();
 
 function renderMarkdown(text) {
   const esc = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -44,13 +46,26 @@ async function loadCities() {
     const data = await r.json();
     const dl = $("#city-list");
     dl.innerHTML = "";
+    knownCities = new Set(data.cities);
     for (const c of data.cities) {
       const opt = document.createElement("option");
       opt.value = c;
       dl.appendChild(opt);
     }
+    updateCityHint();
   } catch (e) {
     // 忽略：城市列表只是辅助输入
+  }
+}
+
+function updateCityHint() {
+  const box = $("#city-hint");
+  if (!box) return;
+  const v = $("#city").value.trim();
+  if (v && knownCities.size && !knownCities.has(v)) {
+    box.textContent = "未找到该城市，将按北京时间（UTC+8）计算";
+  } else {
+    box.textContent = "";
   }
 }
 
@@ -164,6 +179,7 @@ async function onSubmit(e) {
     if (!r.ok) throw new Error(data.detail || "排盘失败");
 
     lastPaipan = data;
+    aiHistory = [];
     $("#result").classList.remove("hidden");
     $("#ai").classList.remove("hidden");
     $("#four-pillars-line").textContent = data.four_pillars;
@@ -186,13 +202,14 @@ async function onAsk() {
   const btn = $("#ask-btn");
   const msg = $("#ai-msg");
   const answerBox = $("#ai-answer");
+  const q = $("#question").value.trim() || "帮我看看";
   btn.disabled = true;
   msg.textContent = "AI 解读中，请稍候…";
   try {
     const r = await fetch("/api/interpret", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ paipan: lastPaipan, question: $("#question").value.trim() || "帮我看看" }),
+      body: JSON.stringify({ paipan: lastPaipan, question: q, history: aiHistory.slice(-10) }),
     });
     const text = await r.text();
     let data;
@@ -200,10 +217,28 @@ async function onAsk() {
       throw new Error(`服务器返回异常（HTTP ${r.status}），可能是访问地址已失效，请稍后重试`);
     }
     if (!r.ok) throw new Error(data.detail || "解读失败");
-    answerBox.innerHTML = renderMarkdown(data.answer);
+
+    // 追加显示本轮问答，形成连续对话
+    const turn = document.createElement("div");
+    turn.className = "ai-turn";
+    const qEl = document.createElement("div");
+    qEl.className = "ai-q";
+    qEl.textContent = "问：" + q;
+    const aEl = document.createElement("div");
+    aEl.className = "ai-a";
+    aEl.innerHTML = renderMarkdown(data.answer);
+    turn.appendChild(qEl);
+    turn.appendChild(aEl);
+    answerBox.appendChild(turn);
+
+    aiHistory.push({ role: "user", content: q });
+    aiHistory.push({ role: "assistant", content: data.answer });
+    $("#question").value = "";
+    answerBox.scrollIntoView({ behavior: "smooth", block: "end" });
+
     msg.textContent = data.violations && data.violations.length
       ? "已输出（守门提示：" + data.violations.join("；") + "）"
-      : "已输出";
+      : "已输出（可继续追问）";
   } catch (err) {
     msg.textContent = "错误：" + err.message;
   } finally {
@@ -220,6 +255,11 @@ window.addEventListener("DOMContentLoaded", () => {
   $("#time_unknown").addEventListener("change", toggleTimeUnknown);
   $("#paipan-form").addEventListener("submit", onSubmit);
   $("#ask-btn").addEventListener("click", onAsk);
+  $("#city").addEventListener("input", updateCityHint);
+  $("#city").addEventListener("change", updateCityHint);
+  $("#question").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); onAsk(); }
+  });
 
   // 演示链接：?demo=1 自动填一次并排盘；?demo=1&ask=1 再自动解读一次
   const params = new URLSearchParams(location.search);

@@ -36,6 +36,7 @@
             <label class="field-label" for="city">出生城市</label>
             <input list="city-list" id="city" placeholder="输入或选择城市，如 杭州" autocomplete="off">
             <datalist id="city-list"></datalist>
+            <span id="city-hint" class="city-hint"></span>
           </div>
         </div>
 
@@ -95,7 +96,7 @@
 
     <section id="ai" class="card hidden">
       <h2 class="section-title">AI 解读</h2>
-      <p class="hint">AI 只能读取上面的排盘结果，不能自己计算四柱。</p>
+      <p class="hint">AI 只能读取上面的排盘结果，不能自己计算四柱；支持连续追问。</p>
       <div class="ai-row">
         <input id="question" placeholder="想问点什么，例如：帮我看看性格倾向">
         <button id="ask-btn" class="btn btn-sm">解 读</button>
