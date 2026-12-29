@@ -42,15 +42,13 @@ async function loadCities() {
   try {
     const r = await fetch("/api/cities");
     const data = await r.json();
-    const sel = $("#city");
-    sel.innerHTML = "";
+    const dl = $("#city-list");
+    dl.innerHTML = "";
     for (const c of data.cities) {
       const opt = document.createElement("option");
       opt.value = c;
-      opt.textContent = c;
-      sel.appendChild(opt);
+      dl.appendChild(opt);
     }
-    sel.value = "北京";
   } catch (e) {
     // 忽略：城市列表只是辅助输入
   }
@@ -148,7 +146,7 @@ async function onSubmit(e) {
     hour: Number($("#hour").value),
     minute: Number($("#minute").value),
     is_leap: $("#is_leap").checked,
-    city: $("#city").value.trim(),
+    city: $("#city").value.trim() || "北京",
     time_known: !$("#time_unknown").checked,
   };
 
