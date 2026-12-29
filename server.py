@@ -78,6 +78,7 @@ class PaipanIn(BaseModel):
 class InterpretIn(BaseModel):
     paipan: dict
     question: str = "帮我看看这个八字"
+    history: list[dict] = Field(default_factory=list)
 
 
 def _ten_god_counts(result: dict) -> dict:
@@ -124,10 +125,18 @@ def api_paipan(req: PaipanIn, request: Request):
                 time_known=req.time_known,
             )
         else:
-            dt = datetime(req.year, req.month, req.day,
-                          req.hour if req.time_known else 0, req.minute)
+            try:
+                dt = datetime(req.year, req.month, req.day,
+                              req.hour if req.time_known else 0, req.minute)
+            except ValueError:
+                raise HTTPException(
+                    status_code=400,
+                    detail="公历日期无效：请检查年月日是否正确（例如 2 月没有 31 日）",
+                )
             result = compute_solar(dt, tz_name=tz, city=req.city,
                                    time_known=req.time_known)
+    except HTTPException:
+        raise
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -152,7 +161,15 @@ def api_interpret(req: InterpretIn, request: Request):
     import requests
 
     model = os.environ.get("DEEPSEEK_MODEL", "deepseek-chat")
-    messages = build_messages(req.paipan, req.question)
+
+    # 只保留最近 10 条合法历史（role 只允许 user/assistant）
+    history = []
+    for m in req.history[-10:]:
+        role = m.get("role")
+        content = m.get("content")
+        if role in ("user", "assistant") and isinstance(content, str) and content.strip():
+            history.append({"role": role, "content": content[:4000]})
+    messages = build_messages(req.paipan, req.question, history)
     try:
         r = requests.post(
             "https://api.deepseek.com/chat/completions",
