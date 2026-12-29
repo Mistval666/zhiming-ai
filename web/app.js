@@ -69,6 +69,20 @@ function updateCityHint() {
   }
 }
 
+
+function showGlossary(key) {
+  const g = window.GLOSSARY && window.GLOSSARY[key];
+  if (!g) return;
+  $("#glossary-title").textContent = key;
+  $("#glossary-brief").textContent = g.brief || "";
+  $("#glossary-detail").textContent = g.detail || "";
+  $("#glossary-mask").classList.remove("hidden");
+}
+
+function hideGlossary() {
+  $("#glossary-mask").classList.add("hidden");
+}
+
 function calendarValue() {
   return document.querySelector('input[name="calendar"]:checked').value;
 }
@@ -102,7 +116,7 @@ function renderPillars(result) {
     }
 
     const chips = p.hidden.map(h =>
-      `<span class="h-chip">${h.stem}<small>(${h.ten_god})</small> · ${h.role}</span>`
+      `<span class="h-chip">${h.stem}<small>(<button type="button" class="term" data-term="${h.ten_god}">${h.ten_god}</button>)</small> · <button type="button" class="term" data-term="${h.role}">${h.role}</button></span>`
     ).join("");
 
     div.innerHTML = `<div class="plabel">${labels[key]}</div>
@@ -123,7 +137,7 @@ function renderElements(result) {
     const row = document.createElement("div");
     row.className = "el-row";
     const width = (scores[el] / maxScore) * 100;
-    row.innerHTML = `<div class="el-name">${el}</div>
+    row.innerHTML = `<div class="el-name"><button type="button" class="term" data-term="${el}">${el}</button></div>
       <div class="el-track"><div class="el-fill" style="width:${width}%;background:${EL_COLORS[el]}"></div></div>
       <div class="el-val">${scores[el]}（${percent[el]}%）</div>`;
     box.appendChild(row);
@@ -140,7 +154,7 @@ function renderTenGods(result) {
     if (!n) continue;
     const span = document.createElement("span");
     span.className = "chip";
-    span.innerHTML = `${tg}<b>${n}</b>`;
+    span.innerHTML = `<button type="button" class="term" data-term="${tg}">${tg}</button><b>${n}</b>`;
     box.appendChild(span);
   }
   if (!box.children.length) {
@@ -259,6 +273,21 @@ window.addEventListener("DOMContentLoaded", () => {
   $("#city").addEventListener("change", updateCityHint);
   $("#question").addEventListener("keydown", (e) => {
     if (e.key === "Enter") { e.preventDefault(); onAsk(); }
+  });
+
+  document.addEventListener("click", (e) => {
+    const term = e.target.closest(".term");
+    if (term) {
+      e.preventDefault();
+      showGlossary(term.dataset.term);
+      return;
+    }
+    if (e.target.closest("#glossary-close") || e.target.id === "glossary-mask") {
+      hideGlossary();
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") hideGlossary();
   });
 
   // 演示链接：?demo=1 自动填一次并排盘；?demo=1&ask=1 再自动解读一次

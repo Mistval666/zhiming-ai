@@ -239,3 +239,32 @@ input:focus, select:focus { border-bottom-color: var(--seal); }
 .ai-turn:last-child { border-bottom: none; padding-bottom: 0; }
 .ai-q { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
 .ai-a { line-height: 1.9; }
+
+/* 术语：虚线点击 */
+.term {
+  font: inherit; color: var(--seal); background: none; border: none; padding: 0;
+  border-bottom: 1px dotted var(--seal); cursor: pointer; line-height: inherit;
+}
+.term:hover { border-bottom-style: solid; }
+.h-chip .term { font-size: inherit; }
+.term-tip { margin: -6px 0 12px; font-size: 12px; color: var(--muted); }
+
+/* 术语解释弹窗 */
+.glossary-mask {
+  position: fixed; inset: 0; z-index: 100; padding: 20px;
+  display: grid; place-items: center; background: rgba(40, 32, 22, 0.38);
+}
+.glossary-mask.hidden { display: none; }
+.glossary-panel {
+  position: relative; width: min(460px, 100%);
+  background: #fffdf7; border: 1px solid var(--line); border-radius: 4px;
+  padding: 22px 24px 20px; box-shadow: 0 14px 40px rgba(30, 22, 10, 0.25);
+}
+.glossary-panel h3 { margin: 0 0 8px; color: var(--seal); font-size: 20px; letter-spacing: 2px; }
+.glossary-panel p { margin: 6px 0; font-size: 14px; line-height: 1.8; }
+#glossary-brief { color: var(--ink); }
+#glossary-detail { color: #5d5548; }
+.glossary-close {
+  position: absolute; right: 10px; top: 6px; width: 34px; height: 34px;
+  font-size: 22px; line-height: 1; color: var(--muted); background: none; border: none; cursor: pointer;
+}
