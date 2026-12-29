@@ -29,6 +29,16 @@ class TestPrompt(unittest.TestCase):
         self.assertEqual(msgs[-1]["role"], "user")
         self.assertEqual(msgs[-1]["content"], "帮我看看")
 
+    def test_messages_with_history(self):
+        r = compute_solar(datetime(2024, 2, 10, 12, 0))
+        history = [
+            {"role": "user", "content": "先生"},
+            {"role": "assistant", "content": "你好"},
+        ]
+        msgs = build_messages(r, "继续", history)
+        self.assertEqual([m["role"] for m in msgs], ["system", "user", "assistant", "user"])
+        self.assertEqual(msgs[-1]["content"], "继续")
+
 
 class TestGuard(unittest.TestCase):
     def test_clean_text_passes(self):
